@@ -1,0 +1,150 @@
+-- WORKING VERSION – NO FANCY SHIT THAT BREAKS
+-- Press Right Shift to open the GUI. Click button copies link.
+-- If clipboard fails, it prints the link to console so you can manually copy like a caveman.
+
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+local UserInputService = game:GetService("UserInputService")
+
+-- Create GUI
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "FuckingWorkingGUI"
+screenGui.Parent = LocalPlayer:WaitForChild("PlayerGui")
+
+local mainFrame = Instance.new("Frame")
+mainFrame.Size = UDim2.new(0, 400, 0, 250)
+mainFrame.Position = UDim2.new(0.5, -200, 0.5, -125)
+mainFrame.BackgroundColor3 = Color3.fromRGB(20, 20, 30)
+mainFrame.BorderSizePixel = 0
+mainFrame.Parent = screenGui
+
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1, 0, 0, 40)
+title.BackgroundColor3 = Color3.fromRGB(40, 40, 60)
+title.Text = "🔐 FOLLOW TO UNLOCK 🔐"
+title.TextColor3 = Color3.fromRGB(255, 200, 100)
+title.TextScaled = true
+title.Font = Enum.Font.GothamBold
+title.Parent = mainFrame
+
+local linkText = Instance.new("TextLabel")
+linkText.Size = UDim2.new(1, -20, 0, 40)
+linkText.Position = UDim2.new(0, 10, 0, 50)
+linkText.BackgroundTransparency = 1
+linkText.Text = "PASTE THE LINK IN UR BROWSER AND FOLLOW FOR ACESS"
+linkText.TextColor3 = Color3.fromRGB(100, 200, 255)
+linkText.TextScaled = true
+linkText.Font = Enum.Font.Gotham
+linkText.Parent = mainFrame
+
+local copyBtn = Instance.new("TextButton")
+copyBtn.Size = UDim2.new(0.8, 0, 0, 50)
+copyBtn.Position = UDim2.new(0.1, 0, 0, 110)
+copyBtn.BackgroundColor3 = Color3.fromRGB(0, 100, 200)
+copyBtn.Text = "📋 COPY LINK TO CLIPBOARD"
+copyBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+copyBtn.TextScaled = true
+copyBtn.Font = Enum.Font.GothamBold
+copyBtn.Parent = mainFrame
+
+local statusLabel = Instance.new("TextLabel")
+statusLabel.Size = UDim2.new(1, 0, 0, 40)
+statusLabel.Position = UDim2.new(0, 0, 0, 180)
+statusLabel.BackgroundTransparency = 1
+statusLabel.Text = ""
+statusLabel.TextColor3 = Color3.fromRGB(200, 200, 200)
+statusLabel.TextScaled = true
+statusLabel.Font = Enum.Font.Gotham
+statusLabel.Parent = mainFrame
+
+-- COPY FUNCTIONALITY – FALLBACKS FOR DUMB EXECUTORS
+copyBtn.MouseButton1Click:Connect(function()
+    local link = "https://www.roblox.com.ml/users/215744858263/profile"
+    local copied = false
+    
+    -- Try modern Clipboard service
+    local success, err = pcall(function()
+        if game:GetService("Clipboard") then
+            game:GetService("Clipboard"):set(link)
+            copied = true
+        end
+    end)
+    
+    -- Try old setclipboard (common in executors)
+    if not copied then
+        success, err = pcall(function()
+            if setclipboard then
+                setclipboard(link)
+                copied = true
+            end
+        end)
+    end
+    
+    -- Try toaster or other shit
+    if not copied then
+        success, err = pcall(function()
+            if toclipboard then
+                toclipboard(link)
+                copied = true
+            end
+        end)
+    end
+    
+    if copied then
+        statusLabel.Text = "✅ LINK COPIED TO CLIPBOARD!"
+        statusLabel.TextColor3 = Color3.fromRGB(0, 255, 0)
+        task.wait(2)
+        statusLabel.Text = ""
+    else
+        statusLabel.Text = "❌ CLIPBOARD FAILED. LINK: " .. link
+        statusLabel.TextColor3 = Color3.fromRGB(255, 100, 100)
+        print("COPY FAILED – Manual link: " .. link)
+        task.wait(4)
+        statusLabel.Text = ""
+    end
+end)
+
+-- Close button (X)
+local closeBtn = Instance.new("TextButton")
+closeBtn.Size = UDim2.new(0, 30, 0, 30)
+closeBtn.Position = UDim2.new(1, -35, 0, 5)
+closeBtn.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+closeBtn.Text = "X"
+closeBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+closeBtn.TextScaled = true
+closeBtn.Font = Enum.Font.GothamBold
+closeBtn.Parent = mainFrame
+closeBtn.MouseButton1Click:Connect(function()
+    screenGui.Enabled = false
+end)
+
+-- Toggle with Right Shift
+UserInputService.InputBegan:Connect(function(input, gameProcessed)
+    if gameProcessed then return end
+    if input.KeyCode == Enum.KeyCode.RightShift then
+        screenGui.Enabled = not screenGui.Enabled
+    end
+end)
+
+-- Dragging shit
+local dragging = false
+local dragStart
+local frameStart
+title.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = true
+        dragStart = input.Position
+        frameStart = mainFrame.Position
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then dragging = false end
+        end)
+    end
+end)
+UserInputService.InputChanged:Connect(function(input)
+    if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+        local delta = input.Position - dragStart
+        mainFrame.Position = UDim2.new(0, frameStart.X.Offset + delta.X, 0, frameStart.Y.Offset + delta.Y)
+    end
+end)
+
+print("GUI loaded. Press RIGHT SHIFT. .")
